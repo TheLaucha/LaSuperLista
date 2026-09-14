@@ -1,0 +1,28 @@
+services:
+  catalog-db:
+    image: postgres:16-alpine
+    container_name: lasuperlista-catalog-db
+    environment:
+      POSTGRES_DB: ${CATALOG_DB_NAME}
+      POSTGRES_USER: ${CATALOG_DB_USER}
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD}
+    ports:
+      - "${CATALOG_DB_PORT}:5432"
+    volumes:
+      - catalog_db_data:/var/lib/postgresql/data
+
+  shopping-db:
+    image: postgres:16-alpine
+    container_name: lasuperlista-shopping-db
+    environment:
+      POSTGRES_DB: ${SHOPPING_DB_NAME}
+      POSTGRES_USER: ${SHOPPING_DB_USER}
+      POSTGRES_PASSWORD: ${SHOPPING_DB_PASSWORD}
+    ports:
+      - "${SHOPPING_DB_PORT}:5432"
+    volumes:
+      - shopping_db_data:/var/lib/postgresql/data
+
+volumes:
+  catalog_db_data:
+  shopping_db_data:
