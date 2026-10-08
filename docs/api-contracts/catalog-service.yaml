@@ -1,0 +1,325 @@
+openapi: 3.0.3
+info:
+  title: LaSuperLista — Catalog Service
+  description: >
+    Contrato tentativo de API para el Catalog Service. Responsable de productos,
+    categorías, normalización de nombres, prevención de duplicados, búsqueda y
+    sugerencias. Este documento es un contrato de referencia previo a la
+    implementación (Fase 2 del plan de acción); el contrato definitivo se
+    generará automáticamente vía springdoc-openapi una vez implementado el
+    servicio (US-13).
+  version: "0.1.0-draft"
+servers:
+  - url: http://localhost:8080/api/catalog
+    description: A través del API Gateway (entorno local)
+  - url: http://localhost:8081/api/catalog
+    description: Directo al servicio (solo para debugging local)
+
+tags:
+  - name: Products
+    description: Gestión del catálogo de productos
+  - name: Categories
+    description: Gestión de categorías
+
+paths:
+  /products:
+    get:
+      tags: [Products]
+      summary: Buscar o listar productos
+      description: >
+        Devuelve productos que coincidan parcial o aproximadamente con `query`.
+        Si `query` está vacío, devuelve el listado completo (paginado a futuro).
+        Usado por el frontend para el autocomplete de alta rápida (US-12).
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+          example: fideos
+      responses:
+        "200":
+          description: Lista de productos que matchean la búsqueda
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductResponse"
+    post:
+      tags: [Products]
+      summary: Crear un producto
+      description: >
+        Crea un producto nuevo. Si ya existe un producto con el mismo
+        `normalized_name`, el servicio debe devolver el producto existente
+        en lugar de crear un duplicado (regla de negocio, ver US-11).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductRequest"
+      responses:
+        "201":
+          description: Producto creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "200":
+          description: Ya existía un producto con ese nombre normalizado; se devuelve el existente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "400":
+          description: Nombre vacío o inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{productId}:
+    get:
+      tags: [Products]
+      summary: Obtener un producto por id
+      parameters:
+        - $ref: "#/components/parameters/ProductId"
+      responses:
+        "200":
+          description: Producto encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "404":
+          description: Producto no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Products]
+      summary: Actualizar un producto
+      parameters:
+        - $ref: "#/components/parameters/ProductId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductRequest"
+      responses:
+        "200":
+          description: Producto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "404":
+          description: Producto no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: Listar categorías
+      responses:
+        "200":
+          description: Lista de categorías
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryResponse"
+    post:
+      tags: [Categories]
+      summary: Crear una categoría
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategoryRequest"
+      responses:
+        "201":
+          description: Categoría creada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryResponse"
+        "409":
+          description: Ya existe una categoría con ese nombre normalizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /categories/{categoryId}:
+    patch:
+      tags: [Categories]
+      summary: Actualizar una categoría
+      parameters:
+        - $ref: "#/components/parameters/CategoryId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategoryRequest"
+      responses:
+        "200":
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryResponse"
+    delete:
+      tags: [Categories]
+      summary: Eliminar una categoría
+      parameters:
+        - $ref: "#/components/parameters/CategoryId"
+      responses:
+        "204":
+          description: Categoría eliminada
+        "409":
+          description: No se puede eliminar; hay productos asociados a la categoría
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    ProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Café molido"
+        normalizedName:
+          type: string
+          example: "cafe molido"
+        categoryId:
+          type: string
+          format: uuid
+        categoryName:
+          type: string
+          example: "Desayuno y merienda"
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateProductRequest:
+      type: object
+      required: [name, categoryId]
+      properties:
+        name:
+          type: string
+          example: "Café molido"
+        categoryId:
+          type: string
+          format: uuid
+
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        isActive:
+          type: boolean
+
+    CategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: "Desayuno y merienda"
+        normalizedName:
+          type: string
+          example: "desayuno y merienda"
+        color:
+          type: string
+          example: "#F59E0B"
+        icon:
+          type: string
+          nullable: true
+          example: "coffee"
+        isDefault:
+          type: boolean
+
+    CreateCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type: string
+          nullable: true
+
+    UpdateCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type: string
+          nullable: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          example: 400
+        error:
+          type: string
+          example: "Bad Request"
+        message:
+          type: string
+          example: "El nombre del producto no puede estar vacío"
+        path:
+          type: string
+          example: "/api/catalog/products"

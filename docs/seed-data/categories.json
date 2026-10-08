@@ -1,0 +1,52 @@
+{
+  "categories": [
+    {
+      "name": "Verduras",
+      "color": "#4CAF50",
+      "icon": "leaf",
+      "is_default": "true"
+    },
+    {
+      "name": "Frutas",
+      "color": "#FF9800",
+      "icon": "apple-alt",
+      "is_default": "true"
+    },
+    {
+      "name": "Lácteos",
+      "color": "#2196F3",
+      "icon": "cheese",
+      "is_default": "true"
+    },
+    {
+      "name": "Carnes y Pollo",
+      "color": "#F44336",
+      "icon": "drumstick-bite",
+      "is_default": "true"
+    },
+    {
+      "name": "Bebidas",
+      "color": "#9C27B0",
+      "icon": "wine-glass-alt",
+      "is_default": "true"
+    },
+    {
+      "name": "Laces y Huevos",
+      "color": "#FFEB3B",
+      "icon": "egg",
+      "is_default": "true"
+    },
+    {
+      "name": "Desayuno y Merienda",
+      "color": "#FF5722",
+      "icon": "bread-slice",
+      "is_default": "true"
+    },
+    {
+      "name": "Otros",
+      "color": "#607D8B",
+      "icon": "ellipsis-h",
+      "is_default": "true"
+    }
+  ]
+}

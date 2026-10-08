@@ -1,0 +1,309 @@
+openapi: 3.0.3
+info:
+  title: LaSuperLista — Shopping Service
+  description: >
+    Contrato tentativo de API para el Shopping Service. Responsable de ítems
+    pendientes, confirmación de compra, stock actual e historial de
+    movimientos. Este documento es un contrato de referencia previo a la
+    implementación (Fase 3 del plan de acción); el contrato definitivo se
+    generará automáticamente vía springdoc-openapi una vez implementado el
+    servicio (US-25).
+  version: "0.1.0-draft"
+servers:
+  - url: http://localhost:8080/api/shopping
+    description: A través del API Gateway (entorno local)
+  - url: http://localhost:8082/api/shopping
+    description: Directo al servicio (solo para debugging local)
+
+tags:
+  - name: Pending
+    description: Ítems pendientes de compra
+  - name: Stock
+    description: Productos disponibles en casa
+  - name: History
+    description: Historial de movimientos
+
+paths:
+  /pending:
+    get:
+      tags: [Pending]
+      summary: Listar pendientes
+      responses:
+        "200":
+          description: Lista de ítems pendientes de compra
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingItemResponse"
+    post:
+      tags: [Pending]
+      summary: Agregar un producto a pendientes
+      description: >
+        Valida que el producto exista contra Catalog Service antes de
+        agregarlo. No permite más de un ítem PENDING por producto (US-18).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePendingItemRequest"
+      responses:
+        "201":
+          description: Ítem pendiente creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingItemResponse"
+        "409":
+          description: El producto ya está pendiente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: El producto no existe en Catalog Service
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /pending/{pendingItemId}:
+    delete:
+      tags: [Pending]
+      summary: Quitar un ítem de pendientes
+      description: >
+        Elimina el ítem pendiente sin eliminar el producto del catálogo (US-20).
+      parameters:
+        - $ref: "#/components/parameters/PendingItemId"
+      responses:
+        "204":
+          description: Ítem eliminado de pendientes
+        "404":
+          description: Ítem pendiente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /pending/{pendingItemId}/purchase:
+    post:
+      tags: [Pending]
+      summary: Marcar un pendiente como comprado
+      description: >
+        Mueve el ítem de pendientes a stock. Si ya existe stock para ese
+        producto, actualiza `lastPurchasedAt` en lugar de duplicar (US-21).
+      parameters:
+        - $ref: "#/components/parameters/PendingItemId"
+      responses:
+        "200":
+          description: Producto movido a stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItemResponse"
+        "404":
+          description: Ítem pendiente no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stock:
+    get:
+      tags: [Stock]
+      summary: Listar stock
+      description: >
+        Devuelve el stock ordenado por `lastPurchasedAt` ascendente
+        (más antiguo primero, US-22).
+      responses:
+        "200":
+          description: Lista de ítems en stock
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockItemResponse"
+
+  /stock/{stockItemId}/reorder:
+    post:
+      tags: [Stock]
+      summary: Volver a comprar (reorder)
+      description: >
+        Crea o reutiliza el ítem pendiente correspondiente al producto, sin
+        quitarlo de stock (US-23).
+      parameters:
+        - $ref: "#/components/parameters/StockItemId"
+      responses:
+        "200":
+          description: Ítem pendiente creado o reutilizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingItemResponse"
+        "404":
+          description: Ítem de stock no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /history:
+    get:
+      tags: [History]
+      summary: Listar historial de movimientos
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Historial de movimientos, ordenado por fecha descendente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockMovementResponse"
+
+components:
+  parameters:
+    PendingItemId:
+      name: pendingItemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    StockItemId:
+      name: stockItemId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    PendingItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+          example: "Café molido"
+        categoryName:
+          type: string
+          example: "Desayuno y merienda"
+        quantity:
+          type: number
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        priority:
+          type: string
+          nullable: true
+          example: "NORMAL"
+        status:
+          type: string
+          example: "PENDING"
+        createdAt:
+          type: string
+          format: date-time
+
+    CreatePendingItemRequest:
+      type: object
+      required: [productId]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: number
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        priority:
+          type: string
+          nullable: true
+
+    StockItemResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+          example: "Café molido"
+        categoryName:
+          type: string
+          example: "Desayuno y merienda"
+        lastPurchasedAt:
+          type: string
+          format: date-time
+
+    StockMovementResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+          enum: [ADDED_TO_LIST, PURCHASED, REORDERED, REMOVED]
+        occurredAt:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          nullable: true
+          additionalProperties: true
+
+    ErrorResponse:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          example: 409
+        error:
+          type: string
+          example: "Conflict"
+        message:
+          type: string
+          example: "El producto ya está pendiente de compra"
+        path:
+          type: string
+          example: "/api/shopping/pending"

@@ -1,0 +1,10 @@
+{
+  "products": [
+    {
+      "name": "Verduras",
+      "color": "#4CAF50",
+      "category_id": "1",
+      "is_active": "true"
+    }
+  ]
+}
