@@ -40,7 +40,7 @@ public class CategoryService {
     String normalizedName = NameNormalizer.normalize(request.name());
 
     if (categoryRepository.existsByNormalizedName(normalizedName)) {
-      throw new IllegalArgumentException("Ya existe una categoria con el nombre: " + request.name());
+      throw new DuplicateResourceException("Ya existe una categoria con el nombre: " + request.name());
     }
 
     Category category = new Category(request.name(), normalizedName, request.color(), request.icon());
@@ -63,7 +63,7 @@ public class CategoryService {
       });
 
       category.setName(request.name());
-      category.setNormalized_name(normalizedName);
+      category.setNormalizedName(normalizedName);
     }
 
     if (request.color() != null){

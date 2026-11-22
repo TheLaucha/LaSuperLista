@@ -1,0 +1,48 @@
+GET http://localhost:8080/api/catalog/categories HTTP/1.1
+Accept: application/json
+
+###
+
+POST http://localhost:8080/api/catalog/categories HTTP/1.1
+Content-Type: application/json
+
+{
+    "name": "Panadería",
+    "color": "#A855F7",
+    "icon": "croissant"
+}
+
+###
+
+POST http://localhost:8080/api/catalog/categories HTTP/1.1
+Content-Type: application/json
+
+{
+    "name": ""
+}
+
+###
+
+POST http://localhost:8080/api/catalog/categories HTTP/1.1
+Content-Type: application/json
+
+{
+    "name": "frutas"
+}
+
+###
+
+PATCH http://localhost:8080/api/catalog/categories/538b6e90-d0da-463d-b84f-2bcc30bfb339 HTTP/1.1
+Content-Type: application/json
+
+{
+    "color": "#000000"
+}
+
+###
+
+DELETE http://localhost:8080/api/catalog/categories/538b6e90-d0da-463d-b84f-2bcc30bfb339 HTTP/1.1
+
+###
+
+DELETE http://localhost:8080/api/catalog/categories/1 HTTP/1.1

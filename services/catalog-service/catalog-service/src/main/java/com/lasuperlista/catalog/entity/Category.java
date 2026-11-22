@@ -26,7 +26,7 @@ public class Category {
   private String name;
 
   @Column (nullable = false, length = 100)
-  private String normalized_name;
+  private String normalizedName;
 
   @Column (length=7)
   private String color;
@@ -49,7 +49,7 @@ public class Category {
 
   public Category(String name, String normalizedName, String color, String icon) {
     this.name = name;
-    this.normalized_name = normalizedName;
+    this.normalizedName = normalizedName;
     this.color = color;
     this.icon = icon;
   }
