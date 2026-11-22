@@ -20,9 +20,11 @@ import com.lasuperlista.catalog.dto.category.UpdateCategoryRequest;
 import com.lasuperlista.catalog.service.CategoryService;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController 
 @RequestMapping ("/api/catalog/categories")
+@Tag(name = "Categorías", description = "Consulta y gestión de categorías del catálogo")
 public class CategoryController {
   private final CategoryService categoryService;
 

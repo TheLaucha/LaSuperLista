@@ -8,7 +8,7 @@ POST {{baseUrl}}/products
 Content-Type: application/json
 
 {
-  "name": "Café molido",
+  "name": "Café molido ",
   "categoryId": "{{categoryId}}"
 }
 

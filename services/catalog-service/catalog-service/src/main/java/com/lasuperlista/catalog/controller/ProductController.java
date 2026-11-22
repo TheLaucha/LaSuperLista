@@ -23,10 +23,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 
 
 @RestController
 @RequestMapping ("/api/catalog/products")
+@Tag(name = "Productos", description = "Búsqueda y gestión del catálogo de productos")
 public class ProductController {
   private final ProductService productService;
 
